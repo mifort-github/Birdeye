@@ -14,7 +14,8 @@ public class BlockMapOpenMixin {
 
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     private void birdeye$blockMapWhileAnimating(Screen screen, CallbackInfo ci) {
-        if (screen instanceof GuiMap && CameraAnimation.isAnimating()) {
+        Minecraft mc = (Minecraft) (Object) this;
+        if (screen instanceof GuiMap && CameraAnimation.isAnimating() && mc.screen == null) {
             ci.cancel();
         }
     }
