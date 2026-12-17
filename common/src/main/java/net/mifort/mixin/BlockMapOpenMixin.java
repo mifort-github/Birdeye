@@ -13,9 +13,30 @@ import xaero.map.gui.GuiMap;
 public class BlockMapOpenMixin {
 
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
-    private void birdeye$blockMapWhileAnimating(Screen screen, CallbackInfo ci) {
-        if (screen instanceof GuiMap && CameraAnimation.isAnimating()) {
+    private void birdeye$handleScreens(Screen screen, CallbackInfo ci) {
+        Minecraft mc = (Minecraft) (Object) this;
+
+        if (screen instanceof GuiMap) {
+            if (CameraAnimation.isAnimating() && mc.screen == null) {
+                ci.cancel();
+                return;
+            }
+            CameraAnimation.setSuspended(false);
+            return;
+        }
+
+        if (!CameraAnimation.isDetached() || CameraAnimation.isAnimating()) {
+            return;
+        }
+
+        if (screen != null && mc.screen instanceof GuiMap) {
+            CameraAnimation.setSuspended(true);
+            return;
+        }
+
+        if (screen == null && CameraAnimation.isSuspended()) {
             ci.cancel();
+            CameraAnimation.restoreMap(mc);
         }
     }
 }
