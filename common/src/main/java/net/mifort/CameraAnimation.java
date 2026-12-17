@@ -30,6 +30,7 @@ public final class CameraAnimation {
     private static boolean animating = false;
     private static boolean returning = false;
     private static boolean playerVisible = false;
+    private static boolean suspended = false;
 
     private static long animationStartTime = 0L;
     private static long currentAnimationDuration = ANIMATION_DURATION;
@@ -155,6 +156,7 @@ public final class CameraAnimation {
         returning = false;
         animating = true;
         playerVisible = false;
+        suspended = false;
 
         pauseStartedAt = 0L;
         animationStartTime = System.currentTimeMillis();
@@ -162,7 +164,7 @@ public final class CameraAnimation {
 
     public static void closeMap(Minecraft minecraft, double zoomMultiplier) {
 
-        if (animating || !detached) {
+        if (animating || !detached || suspended) {
             return;
         }
 
@@ -288,6 +290,7 @@ public final class CameraAnimation {
                 returning = false;
                 detached = false;
                 playerVisible = false;
+                suspended = false;
 
                 if (mc.screen instanceof GuiMap) {
                     mc.setScreen(null);
@@ -337,6 +340,27 @@ public final class CameraAnimation {
     private static float lerpAngle(float start, float end, float t) {
         float difference = Mth.wrapDegrees(end - start);
         return start + difference * t;
+    }
+
+    public static boolean isSuspended() {
+        return suspended;
+    }
+
+    public static void setSuspended(boolean value) {
+        suspended = value;
+    }
+
+    public static void restoreMap(Minecraft mc) {
+        suspended = false;
+
+        WorldMapSession session = WorldMapSession.getCurrentSession();
+
+        if (mc.player == null || mc.level == null || session == null || !session.isUsable()) {
+            stopAndReturn(mc);
+            return;
+        }
+
+        mc.setScreen(new GuiMap(null, null, session.getMapProcessor(), mc.getCameraEntity()));
     }
 
     public static boolean isCameraModeActive() {
@@ -448,6 +472,7 @@ public final class CameraAnimation {
         returning = false;
         detached = false;
         playerVisible = false;
+        suspended = false;
     }
 
     public static void skipAnimation() {
